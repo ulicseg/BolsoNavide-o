@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block contenido %}
+{% for cat, msg in get_flashed_messages(with_categories=true) %}
+  <div class="msg {{ cat }}">{{ msg }}</div>
+{% endfor %}
+<form method="post">
+  <label>Usuario</label>
+  <input type="text" name="usuario" autocomplete="username" autocapitalize="none" required autofocus>
+  <label>Contraseña</label>
+  <input type="password" name="password" autocomplete="current-password" required>
+  <button type="submit">Ingresar</button>
+</form>
+{% endblock %}

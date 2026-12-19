@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block contenido %}
+<p class="barra">Hola, <b>{{ user['usuario'] }}</b></p>
+
+{% for cat, msg in get_flashed_messages(with_categories=true) %}
+  {% if cat == 'dup' %}
+    {% set partes = msg.split('|') %}
+    <div class="msg dup">{{ partes[0] }}<small>{{ partes[1] }}</small></div>
+  {% else %}
+    <div class="msg {{ cat }}">{{ msg }}</div>
+  {% endif %}
+{% endfor %}
+
+<form method="post">
+  <label>DNI</label>
+  <input class="dni" type="text" name="dni" inputmode="numeric" pattern="[0-9. ]{7,10}"
+         maxlength="10" autocomplete="off" required autofocus>
+  <label>Nombre y apellido (opcional)</label>
+  <input type="text" name="nombre" autocomplete="off">
+  <button type="submit">Registrar entrega</button>
+</form>
+
+<div class="contadores">
+  <div><b>{{ total }}</b>Total entregas</div>
+  <div><b>{{ mias }}</b>Mis entregas</div>
+</div>
+
+<h2>Últimas 20 entregas</h2>
+<table>
+  <tr><th>DNI</th><th>Nombre</th><th>Repartidor</th><th>Hora</th></tr>
+  {% for e in ultimas %}
+  <tr><td>{{ e['dni'] }}</td><td>{{ e['nombre'] }}</td><td>{{ e['repartidor'] }}</td>
+      <td>{{ e['fecha'][11:16] }}</td></tr>
+  {% else %}
+  <tr><td colspan="4">Todavía no hay entregas.</td></tr>
+  {% endfor %}
+</table>
+
+<div class="acciones">
+  {% if user['rol'] == 'admin' %}
+    <a class="btn sec" href="{{ url_for('exportar') }}">Exportar CSV</a>
+    <a class="btn sec" href="{{ url_for('admin') }}">Panel de admin</a>
+  {% endif %}
+  <form method="post" action="{{ url_for('salir') }}"><button class="sec" type="submit">Salir</button></form>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+/* Estilo simple, pensado para celular. Rojo solo en encabezado y botones principales. */
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #222;
+       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 18px; }
+header { background: #c8102e; color: #fff; padding: 20px 16px; text-align: center; }
+header h1 { margin: 0; font-size: 24px; }
+header p { margin: 4px 0 0; font-size: 14px; opacity: .9; }
+main { max-width: 520px; margin: 0 auto; padding: 24px 16px 48px; }
+label { display: block; margin: 20px 0 6px; font-weight: 600; }
+input, select { width: 100%; padding: 14px; font-size: 18px; border: 2px solid #ccc; border-radius: 8px; background: #fff; }
+input.dni { font-size: 32px; text-align: center; letter-spacing: 2px; }
+button, .btn { display: block; width: 100%; margin-top: 20px; padding: 18px; font-size: 20px; font-weight: 700;
+       color: #fff; background: #c8102e; border: 0; border-radius: 8px; text-align: center; text-decoration: none; cursor: pointer; }
+button.sec, .btn.sec { background: #fff; color: #222; border: 2px solid #ccc; font-size: 16px; padding: 12px; font-weight: 600; }
+.msg { padding: 24px 16px; margin: 16px 0; border-radius: 8px; text-align: center; font-size: 28px; font-weight: 800; color: #fff; }
+.msg small { display: block; font-size: 16px; font-weight: 500; margin-top: 8px; }
+.msg.ok { background: #1b8a3a; }
+.msg.dup { background: #c8102e; }
+.msg.error { background: #fff; color: #c8102e; border: 2px solid #c8102e; font-size: 18px; padding: 14px; }
+.barra { color: #666; margin: 0; }
+.contadores { display: flex; gap: 12px; margin: 32px 0 8px; }
+.contadores div { flex: 1; border: 2px solid #eee; border-radius: 8px; padding: 12px; text-align: center; font-size: 14px; color: #666; }
+.contadores b { display: block; font-size: 32px; color: #222; }
+h2 { font-size: 20px; margin-top: 32px; }
+h3 { margin-top: 32px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 8px 4px; border-bottom: 1px solid #eee; }
+.acciones { margin-top: 32px; }
+.acciones .btn, .acciones button { margin-top: 12px; }
+.usuario { border-top: 1px solid #eee; padding: 12px 0; }
+.usuario p { margin: 0 0 4px; }
+.usuario button { margin-top: 8px; }
