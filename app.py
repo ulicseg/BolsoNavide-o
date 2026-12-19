@@ -136,6 +136,9 @@ def index():
         if not re.fullmatch(r"\d{7,8}", dni):
             flash("DNI inválido: deben ser 7 u 8 números.", "error")
             return redirect(url_for("index"))
+        if not nombre:
+            flash("Falta el nombre y apellido.", "error")
+            return redirect(url_for("index"))
         try:
             # INSERT directo: la clave primaria evita duplicados aunque
             # dos repartidores carguen el mismo DNI a la vez.
