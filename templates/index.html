@@ -5,43 +5,59 @@
     {% for cat, msg in get_flashed_messages(with_categories=true) %}
       {% if cat == 'dup' %}
         {% set partes = msg.split('|') %}
-        <div class="msg dup" role="alert"><span class="icono">✖</span>{{ partes[0] }}<small>{{ partes[1] }}</small></div>
+        <div class="aviso dup" role="alert">
+          <span class="sello">✖</span>
+          <div><strong>{{ partes[0] }}</strong><small>{{ partes[1] }}</small></div>
+        </div>
       {% elif cat == 'ok' %}
-        <div class="msg ok" role="status"><span class="icono">✔</span>Entregado<small>Registrado correctamente</small></div>
+        <div class="aviso ok" role="status">
+          <span class="sello">✔</span>
+          <div><strong>Entregado</strong><small>El bolsón quedó registrado.</small></div>
+        </div>
       {% else %}
         <div class="msg error" role="alert">{{ msg }}</div>
       {% endif %}
     {% endfor %}
 
     <form method="post" class="card">
-      <label for="dni">DNI del beneficiario</label>
+      <h2 class="titulo-card">Nueva entrega</h2>
+      <label for="dni">DNI</label>
       <input id="dni" class="dni" type="text" name="dni" inputmode="numeric" pattern="[0-9. ]{7,10}"
-             maxlength="10" placeholder="Sin puntos" autocomplete="off" required autofocus>
+             maxlength="10" placeholder="00000000" autocomplete="off" required autofocus>
       <label for="nombre">Nombre y apellido</label>
-      <input id="nombre" type="text" name="nombre" autocomplete="off" required>
+      <input id="nombre" class="nombre" type="text" name="nombre" autocomplete="off" required>
       <button type="submit" class="principal">Registrar entrega</button>
     </form>
 
     <div class="contadores">
-      <div class="stat"><b>{{ mias }}</b><span>Mis entregas</span></div>
+      <div class="stat rojo"><b>{{ mias }}</b><span>Mis entregas</span></div>
       <div class="stat"><b>{{ total }}</b><span>Total general</span></div>
     </div>
   </section>
 
   <section class="col-lista">
-    <h2>Últimas entregas</h2>
-    {% if ultimas %}
-    <ul class="lista">
-      {% for e in ultimas %}
-      <li>
-        <div class="l1"><b>{{ e['dni'] }}</b><span class="hora">{{ e['fecha'][11:16] }}</span></div>
-        <div class="l2">{{ e['nombre'] or 'Sin nombre' }} · <span class="rep">{{ e['repartidor'] }}</span></div>
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <p class="vacio">Todavía no hay entregas registradas.</p>
-    {% endif %}
+    <div class="card lista-card">
+      <div class="lista-cab">
+        <h2 class="titulo-card">Últimas entregas</h2>
+        <span class="chip">{{ ultimas|length }} más recientes</span>
+      </div>
+      {% if ultimas %}
+      <ul class="lista">
+        {% for e in ultimas %}
+        <li>
+          <span class="avatar">{{ (e['nombre'] or '?')[0]|upper }}</span>
+          <div class="info">
+            <b>{{ e['nombre'] or 'Sin nombre' }}</b>
+            <span>DNI {{ e['dni'] }} · entregó {{ e['repartidor'] }}</span>
+          </div>
+          <span class="hora">{{ e['fecha'][11:16] }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="vacio">Todavía no hay entregas.<br>La primera que registres aparece acá.</p>
+      {% endif %}
+    </div>
   </section>
 </div>
 {% endblock %}
