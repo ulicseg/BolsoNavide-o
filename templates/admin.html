@@ -1,45 +1,57 @@
 {% extends "base.html" %}
 {% block contenido %}
-<h2>Panel de administrador</h2>
+<h2>Usuarios</h2>
 
 {% for cat, msg in get_flashed_messages(with_categories=true) %}
-  <div class="msg {{ cat }}">{{ msg }}</div>
+  <div class="msg {{ cat }}" role="alert">{{ msg }}</div>
 {% endfor %}
 
-<form method="post" action="{{ url_for('crear_usuario') }}">
-  <h3>Crear usuario</h3>
-  <label>Usuario</label>
-  <input type="text" name="usuario" autocapitalize="none" required>
-  <label>Contraseña</label>
-  <input type="text" name="password" required>
-  <label>Rol</label>
-  <select name="rol">
-    <option value="repartidor">Repartidor</option>
-    <option value="admin">Admin</option>
-  </select>
-  <button type="submit">Crear</button>
-</form>
+<div class="grid">
+  <section class="col-form">
+    <form method="post" action="{{ url_for('crear_usuario') }}" class="card">
+      <h3>Crear usuario</h3>
+      <label for="nu">Usuario</label>
+      <input id="nu" type="text" name="usuario" autocapitalize="none" autocomplete="off" required>
+      <label for="np">Contraseña</label>
+      <input id="np" type="text" name="password" autocomplete="off" required>
+      <label for="nr">Rol</label>
+      <select id="nr" name="rol">
+        <option value="repartidor">Repartidor</option>
+        <option value="admin">Admin</option>
+      </select>
+      <button type="submit" class="principal">Crear usuario</button>
+    </form>
+  </section>
 
-<h3>Usuarios</h3>
-{% for u in usuarios %}
-<div class="usuario">
-  <p><b>{{ u['usuario'] }}</b> · {{ u['rol'] }} ·
-     {{ 'Activo' if u['activo'] else 'Desactivado' }} · {{ u['entregas'] }} entregas</p>
-  <form method="post" action="{{ url_for('cambiar_clave') }}" class="fila">
-    <input type="hidden" name="usuario" value="{{ u['usuario'] }}">
-    <input type="text" name="password" placeholder="Nueva contraseña" required>
-    <button class="sec" type="submit">Cambiar contraseña</button>
-  </form>
-  {% if u['usuario'] != user['usuario'] %}
-  <form method="post" action="{{ url_for('cambiar_estado') }}">
-    <input type="hidden" name="usuario" value="{{ u['usuario'] }}">
-    <button class="sec" type="submit">{{ 'Desactivar' if u['activo'] else 'Activar' }}</button>
-  </form>
-  {% endif %}
-</div>
-{% endfor %}
-
-<div class="acciones">
-  <a class="btn sec" href="{{ url_for('index') }}">Volver a entregas</a>
+  <section class="col-lista">
+    {% for u in usuarios %}
+    <div class="usuario card {{ '' if u['activo'] else 'inactivo' }}">
+      <div class="u-top">
+        <div>
+          <b class="u-nombre">{{ u['usuario'] }}</b>
+          <span class="badge {{ u['rol'] }}">{{ u['rol'] }}</span>
+          <span class="badge {{ 'on' if u['activo'] else 'off' }}">{{ 'Activo' if u['activo'] else 'Desactivado' }}</span>
+        </div>
+        <div class="u-n"><b>{{ u['entregas'] }}</b><span>entregas</span></div>
+      </div>
+      <div class="u-acc">
+        <details>
+          <summary>Cambiar contraseña</summary>
+          <form method="post" action="{{ url_for('cambiar_clave') }}" class="fila">
+            <input type="hidden" name="usuario" value="{{ u['usuario'] }}">
+            <input type="text" name="password" placeholder="Nueva contraseña" autocomplete="off" required>
+            <button class="sec" type="submit">Guardar</button>
+          </form>
+        </details>
+        {% if u['usuario'] != g.user['usuario'] %}
+        <form method="post" action="{{ url_for('cambiar_estado') }}">
+          <input type="hidden" name="usuario" value="{{ u['usuario'] }}">
+          <button class="sec {{ 'peligro' if u['activo'] }}" type="submit">{{ 'Desactivar' if u['activo'] else 'Activar' }}</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </section>
 </div>
 {% endblock %}

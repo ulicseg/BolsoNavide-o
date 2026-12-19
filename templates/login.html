@@ -1,13 +1,17 @@
 {% extends "base.html" %}
 {% block contenido %}
-{% for cat, msg in get_flashed_messages(with_categories=true) %}
-  <div class="msg {{ cat }}">{{ msg }}</div>
-{% endfor %}
-<form method="post">
-  <label>Usuario</label>
-  <input type="text" name="usuario" autocomplete="username" autocapitalize="none" required autofocus>
-  <label>Contraseña</label>
-  <input type="password" name="password" autocomplete="current-password" required>
-  <button type="submit">Ingresar</button>
-</form>
+<div class="login">
+  <h2>Ingresar</h2>
+  <p class="ayuda">Usá el usuario que te dio el administrador.</p>
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}
+    <div class="msg {{ cat }}" role="alert">{{ msg }}</div>
+  {% endfor %}
+  <form method="post" class="card">
+    <label for="usuario">Usuario</label>
+    <input id="usuario" type="text" name="usuario" autocomplete="username" autocapitalize="none" required autofocus>
+    <label for="password">Contraseña</label>
+    <input id="password" type="password" name="password" autocomplete="current-password" required>
+    <button type="submit" class="principal">Ingresar</button>
+  </form>
+</div>
 {% endblock %}
