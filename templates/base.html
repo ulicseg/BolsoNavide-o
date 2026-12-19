@@ -27,6 +27,7 @@
     <div class="nav-in">
       <a href="{{ url_for('index') }}" class="{{ 'on' if request.endpoint == 'index' }}">Entregas</a>
       <a href="{{ url_for('admin') }}" class="{{ 'on' if request.endpoint == 'admin' }}">Usuarios</a>
+      <a href="{{ url_for('exportar_pdf') }}" target="_blank">Informe PDF</a>
       <a href="{{ url_for('exportar') }}">Exportar CSV</a>
     </div>
   </nav>

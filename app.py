@@ -7,6 +7,8 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 
+from fpdf import FPDF
+from fpdf.fonts import FontFace
 from flask import (Flask, Response, flash, g, redirect, render_template,
                    request, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -166,6 +168,87 @@ def exportar():
     # BOM para que Excel lea bien los acentos
     return Response("\ufeff" + buf.getvalue(), mimetype="text/csv",
                     headers={"Content-Disposition": "attachment; filename=entregas.csv"})
+
+
+def _l1(texto):
+    """Las fuentes base del PDF son latin-1: reemplaza lo que no entre (ej. emojis)."""
+    return (texto or "").encode("latin-1", "replace").decode("latin-1")
+
+
+GRIS = FontFace(emphasis="BOLD", color=(30, 30, 30), fill_color=(235, 235, 235))
+
+
+class PDF(FPDF):
+    def footer(self):
+        self.set_y(-12)
+        self.set_font("Helvetica", size=8)
+        self.set_text_color(120)
+        self.cell(0, 6, f"Página {self.page_no()}/{{nb}}", align="C")
+
+
+@app.route("/exportar.pdf")
+@admin_requerido
+def exportar_pdf():
+    db = get_db()
+    filas = db.execute(
+        "SELECT dni, nombre, repartidor, fecha FROM entregas ORDER BY rowid").fetchall()
+    por_rep = db.execute(
+        "SELECT repartidor, COUNT(*) n FROM entregas GROUP BY repartidor ORDER BY n DESC").fetchall()
+
+    pdf = PDF(orientation="P", unit="mm", format="A4")
+    pdf.alias_nb_pages()
+    pdf.set_auto_page_break(auto=True, margin=16)
+    pdf.add_page()
+
+    # Encabezado
+    pdf.set_fill_color(200, 16, 46)
+    pdf.set_text_color(255)
+    pdf.set_font("Helvetica", "B", 16)
+    pdf.cell(0, 12, _l1("Entrega de Bolsón Navideño"), fill=True, new_x="LMARGIN", new_y="NEXT", align="C")
+    pdf.set_font("Helvetica", size=10)
+    pdf.cell(0, 7, _l1("UCR · Colonias Unidas"), fill=True, new_x="LMARGIN", new_y="NEXT", align="C")
+    pdf.set_text_color(30)
+    pdf.set_fill_color(255, 255, 255)  # que las tablas no hereden el rojo
+    pdf.ln(4)
+    pdf.set_font("Helvetica", size=10)
+    pdf.cell(0, 6, f"Generado: {ahora()}  |  Por: {g.user['usuario']}", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.cell(0, 8, f"Total de bolsones entregados: {len(filas)}", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(2)
+
+    # Resumen por repartidor
+    pdf.set_font("Helvetica", "B", 11)
+    pdf.cell(0, 7, "Resumen por repartidor", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", size=10)
+    with pdf.table(col_widths=(120, 60), width=180, text_align=("LEFT", "RIGHT"), headings_style=GRIS) as t:
+        r = t.row()
+        r.cell("Repartidor")
+        r.cell("Entregas")
+        for x in por_rep:
+            r = t.row()
+            r.cell(_l1(x["repartidor"]))
+            r.cell(str(x["n"]))
+    pdf.ln(5)
+
+    # Detalle
+    pdf.set_font("Helvetica", "B", 11)
+    pdf.cell(0, 7, "Detalle de entregas", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", size=9)
+    with pdf.table(col_widths=(10, 24, 66, 34, 46), width=180,
+                   text_align=("RIGHT", "LEFT", "LEFT", "LEFT", "LEFT"), headings_style=GRIS) as t:
+        r = t.row()
+        for h in ("N°", "DNI", "Nombre y apellido", "Entregó", "Fecha y hora"):
+            r.cell(h)
+        for i, f in enumerate(filas, 1):
+            r = t.row()
+            r.cell(str(i))
+            r.cell(f["dni"])
+            r.cell(_l1(f["nombre"]) or "-")
+            r.cell(_l1(f["repartidor"]))
+            r.cell(f["fecha"])
+
+    return Response(bytes(pdf.output()), mimetype="application/pdf",
+                    headers={"Content-Disposition": "inline; filename=entregas.pdf"})
 
 
 # ---------- Panel de admin ----------
