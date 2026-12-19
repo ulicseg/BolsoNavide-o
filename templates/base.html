@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#c8102e">
   <title>Entrega de Bolsón Navideño · UCR Colonias Unidas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -12,8 +15,11 @@
     <div class="wrap">
       <div class="top">
         <div class="marca">
-          <span class="org">UCR · Colonias Unidas</span>
-          <h1>Entrega de Bolsón Navideño</h1>
+          <svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l2.6 6.3 6.8.5-5.2 4.4 1.7 6.6L12 16l-5.9 3.6 1.7-6.6L2.6 8.6l6.8-.5z"/></svg>
+          <div>
+            <span class="org">UCR · Colonias Unidas</span>
+            <h1>Entrega de Bolsón Navideño</h1>
+          </div>
         </div>
         {% if g.user %}
         <div class="sesion">
@@ -37,5 +43,14 @@
   <main class="wrap">
     {% block contenido %}{% endblock %}
   </main>
+<script>
+  var d = document.getElementById('dni');
+  if (d) d.addEventListener('input', function () {
+    var n = d.value.replace(/\D/g, '').slice(0, 8);
+    d.value = n.replace(/^(\d{1,2})(\d{1,3})?(\d{1,3})?$/, function (_, a, b, c) {
+      return a + (b ? '.' + b : '') + (c ? '.' + c : '');
+    });
+  });
+</script>
 </body>
 </html>
