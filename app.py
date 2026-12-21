@@ -54,6 +54,8 @@ def init_db():
         rol TEXT NOT NULL, activo INTEGER NOT NULL DEFAULT 1)""")
     db.execute("""CREATE TABLE IF NOT EXISTS entregas (
         dni TEXT PRIMARY KEY, nombre TEXT, repartidor TEXT, fecha TEXT)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS beneficiarios (
+        dni TEXT PRIMARY KEY, nombre TEXT)""")
     hay_admin = db.execute(
         "SELECT 1 FROM usuarios WHERE rol='admin' LIMIT 1").fetchone()
     if not hay_admin:
@@ -138,6 +140,10 @@ def index():
             return redirect(url_for("index"))
         if not nombre:
             flash("Falta el nombre y apellido.", "error")
+            return redirect(url_for("index"))
+        ben = db.execute("SELECT nombre FROM beneficiarios WHERE dni=?", (dni,)).fetchone()
+        if ben:
+            flash(f"NO ENTREGAR|DNI {dni} es beneficiario de Ñachec: ya recibe su bolsa de Ñachec.", "ben")
             return redirect(url_for("index"))
         try:
             # INSERT directo: la clave primaria evita duplicados aunque

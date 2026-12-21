@@ -3,9 +3,9 @@
 <div class="grid">
   <section class="col-form">
     {% for cat, msg in get_flashed_messages(with_categories=true) %}
-      {% if cat == 'dup' %}
+      {% if cat == 'dup' or cat == 'ben' %}
         {% set partes = msg.split('|') %}
-        <div class="aviso dup" role="alert">
+        <div class="aviso {{ cat }}" role="alert">
           <span class="sello"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
           <div><strong>{{ partes[0] }}</strong><small>{{ partes[1] }}</small></div>
         </div>
