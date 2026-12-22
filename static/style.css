@@ -272,4 +272,8 @@ button.peligro:hover { background: var(--rojo-suave); border-color: var(--rojo);
 .estado.ben { background: #9A5B00; color: #fff; }
 .estado.ya { background: var(--rojo); color: #fff; }
 .manual { margin-top: var(--s5); }
-.manual summary { cursor: pointer; font-weight: 600; color: var(--tinta-2); }
+.manual summary { list-style: none; text-align: center; cursor: pointer; font-weight: 700; color: var(--rojo-osc); background: var(--rojo-suave); border: 2px dashed var(--rojo-borde); border-radius: var(--r-md); padding: var(--s4); min-height: 52px; }
+.manual summary::-webkit-details-marker { display: none; }
+.manual summary:hover { border-color: var(--rojo); }
+.manual[open] summary { margin-bottom: var(--s3); }
+.manual label small { font-weight: 400; color: var(--tinta-2); }
