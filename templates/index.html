@@ -19,15 +19,69 @@
       {% endif %}
     {% endfor %}
 
-    <form method="post" class="card">
+    <div class="card">
       <h2 class="titulo-card">Nueva entrega</h2>
-      <label for="dni">DNI</label>
-      <input id="dni" class="dni" type="text" name="dni" inputmode="numeric" pattern="[0-9. ]{7,10}"
-             maxlength="10" placeholder="00000000" autocomplete="off" required autofocus>
-      <label for="nombre">Nombre y apellido</label>
-      <input id="nombre" class="nombre" type="text" name="nombre" autocomplete="off" required>
-      <button type="submit" class="principal">Registrar entrega</button>
-    </form>
+      <label for="q">Buscar por nombre o apellido</label>
+      <input id="q" class="nombre" type="text" autocomplete="off" placeholder="Ej: perez juan" autofocus>
+      <ul id="resultados" class="resultados"></ul>
+
+      <form method="post" id="confirmar" class="confirmar" hidden>
+        <input type="hidden" name="dni" id="c-dni">
+        <input type="hidden" name="nombre" id="c-nombre">
+        <div class="persona"><b id="c-titulo"></b><span id="c-datos"></span></div>
+        <div id="c-estado"></div>
+        <button type="submit" class="principal" id="c-boton">Confirmar entrega</button>
+      </form>
+
+      <details class="manual">
+        <summary>La persona no figura en el padrón</summary>
+        <form method="post">
+          <label for="dni">DNI</label>
+          <input id="dni" class="dni" type="text" name="dni" inputmode="numeric" pattern="[0-9. ]{7,10}"
+                 maxlength="10" placeholder="00000000" autocomplete="off" required>
+          <label for="nombre">Nombre y apellido</label>
+          <input id="nombre" class="nombre" type="text" name="nombre" autocomplete="off" required>
+          <button type="submit" class="principal">Registrar entrega</button>
+        </form>
+      </details>
+    </div>
+    <script>
+    (function () {
+      var q = document.getElementById('q'), ul = document.getElementById('resultados'),
+          f = document.getElementById('confirmar'), t;
+      function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
+      function elegir(p) {
+        document.getElementById('c-dni').value = p.dni;
+        document.getElementById('c-nombre').value = p.nombre;
+        document.getElementById('c-titulo').textContent = p.nombre;
+        document.getElementById('c-datos').textContent = (p.edad ? p.edad + ' años · ' : '') + p.domicilio;
+        var est = document.getElementById('c-estado'), btn = document.getElementById('c-boton');
+        est.className = 'estado ' + p.estado;
+        est.textContent = p.estado === 'ben' ? 'NO ENTREGAR: es beneficiario de Ñachec, ya recibe su bolsa.'
+                        : p.estado === 'ya' ? 'YA RECIBIÓ. ' + p.detalle : 'Puede recibir el bolsón.';
+        btn.hidden = p.estado !== 'libre';
+        f.hidden = false; ul.innerHTML = '';
+      }
+      q.addEventListener('input', function () {
+        clearTimeout(t); f.hidden = true;
+        t = setTimeout(function () {
+          fetch('/buscar?q=' + encodeURIComponent(q.value)).then(function (r) { return r.json(); }).then(function (lista) {
+            ul.innerHTML = '';
+            if (!lista.length && q.value.trim().length >= 3) ul.appendChild(el('li', 'vacio-b', 'Sin resultados en el padrón.'));
+            lista.forEach(function (p) {
+              var li = el('li', 'res ' + p.estado), b = el('button');
+              b.type = 'button';
+              b.appendChild(el('b', '', p.nombre));
+              b.appendChild(el('span', '', (p.edad ? p.edad + ' años · ' : '') + p.domicilio));
+              if (p.estado !== 'libre') b.appendChild(el('em', '', p.estado === 'ben' ? 'Ñachec' : 'Ya recibió'));
+              b.onclick = function () { elegir(p); };
+              li.appendChild(b); ul.appendChild(li);
+            });
+          });
+        }, 250);
+      });
+    })();
+    </script>
 
     <div class="contadores">
       <div class="stat rojo"><b>{{ mias }}</b><span>Mis entregas</span></div>

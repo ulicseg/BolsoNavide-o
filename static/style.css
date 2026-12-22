@@ -254,3 +254,22 @@ button.peligro:hover { background: var(--rojo-suave); border-color: var(--rojo);
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Búsqueda en el padrón ---------- */
+.resultados { list-style: none; margin: var(--s3) 0 0; padding: 0; }
+.resultados li { border-top: 1px solid var(--linea); }
+.resultados button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: var(--s3) var(--s2); cursor: pointer; font: inherit; color: inherit; }
+.resultados button:hover { background: var(--fondo); }
+.resultados b { display: block; font-weight: 700; }
+.resultados span { display: block; font-size: var(--t-sm); color: var(--tinta-2); }
+.resultados em { font-style: normal; font-size: var(--t-xs); font-weight: 700; color: #9A5B00; }
+.res.ya em { color: var(--rojo); }
+.vacio-b { padding: var(--s3) var(--s2); color: var(--tinta-2); }
+.confirmar { margin-top: var(--s4); padding: var(--s4); border: 2px solid var(--linea-fuerte); border-radius: var(--r-md); }
+.persona b { display: block; font-size: 1.4rem; }
+.persona span { display: block; color: var(--tinta-2); margin-top: var(--s1, 4px); }
+.estado { margin: var(--s3) 0; padding: var(--s3); border-radius: var(--r-md); font-weight: 700; background: var(--verde-suave); }
+.estado.ben { background: #9A5B00; color: #fff; }
+.estado.ya { background: var(--rojo); color: #fff; }
+.manual { margin-top: var(--s5); }
+.manual summary { cursor: pointer; font-weight: 600; color: var(--tinta-2); }
