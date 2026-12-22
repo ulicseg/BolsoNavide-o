@@ -46,3 +46,15 @@ Si ya arrancó, cambiá la clave desde el Panel de admin. Para empezar de cero, 
 ## Respaldo de la base
 Pestaña **Files** → `/home/TUUSUARIO/bolson/bolsones.db` → clic en el nombre para descargarlo.
 Conviene bajarlo cada tanto durante el reparto. También está el botón **Exportar CSV** (solo admin).
+
+## Padrón y beneficiarios de Ñachec (datos fuera de GitHub)
+Los archivos con datos personales (`*.pdf`, `*.xlsx`) **no se suben al repo**. Se suben a mano a PythonAnywhere
+(pestaña Files, carpeta `bolson/`) y se cargan a la base con dos scripts. En **Consoles → Bash**:
+```
+cd ~/bolson
+pip3.10 install --user openpyxl pypdf
+python3.10 importar_padron.py "Colonias Unidas.pdf"
+python3.10 importar_beneficiarios.py "relevamiento Ñachec  2026.xlsx"
+```
+Cada script reemplaza su lista completa, así que se pueden volver a correr con archivos nuevos.
+Sin el padrón la búsqueda por nombre no devuelve nada; sin la lista de Ñachec no salta el aviso NO ENTREGAR.
