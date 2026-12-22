@@ -5,6 +5,7 @@ import os
 import re
 import sqlite3
 import unicodedata
+import uuid
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 
@@ -70,6 +71,17 @@ def init_db():
 
 
 init_db()  # corre al importar (también en PythonAnywhere)
+
+
+PREFIJO_SIN_DNI = "SD-"
+
+
+def ver_dni(dni):
+    """DNI para mostrar: las entregas sin DNI se guardan con clave interna 'SD-...'."""
+    return "sin DNI" if (dni or "").startswith(PREFIJO_SIN_DNI) else dni
+
+
+app.jinja_env.filters["ver_dni"] = ver_dni
 
 
 def normalizar(texto):
@@ -144,9 +156,12 @@ def index():
         # Normalizar DNI: sacar puntos, espacios y cualquier otra cosa no numérica
         dni = re.sub(r"[.\s]", "", request.form.get("dni", ""))
         nombre = request.form.get("nombre", "").strip()
-        if not re.fullmatch(r"\d{7,8}", dni):
-            flash("DNI inválido: deben ser 7 u 8 números.", "error")
+        if dni and not re.fullmatch(r"\d{7,8}", dni):
+            flash("DNI inválido: deben ser 7 u 8 números (o dejalo vacío).", "error")
             return redirect(url_for("index"))
+        if not dni:
+            # Sin DNI: clave interna única (la tabla usa el DNI como clave primaria)
+            dni = PREFIJO_SIN_DNI + uuid.uuid4().hex[:8].upper()
         if not nombre:
             flash("Falta el nombre y apellido.", "error")
             return redirect(url_for("index"))
@@ -210,7 +225,7 @@ def exportar():
     w = csv.writer(buf)
     w.writerow(["DNI", "Nombre", "Repartidor", "Fecha"])
     for f in filas:
-        w.writerow(list(f))
+        w.writerow([ver_dni(f["dni"]) if f["dni"].startswith(PREFIJO_SIN_DNI) else f["dni"]] + list(f)[1:])
     # BOM para que Excel lea bien los acentos
     return Response("\ufeff" + buf.getvalue(), mimetype="text/csv",
                     headers={"Content-Disposition": "attachment; filename=entregas.csv"})
@@ -288,7 +303,7 @@ def exportar_pdf():
         for i, f in enumerate(filas, 1):
             r = t.row()
             r.cell(str(i))
-            r.cell(f["dni"])
+            r.cell(ver_dni(f["dni"]))
             r.cell(_l1(f["nombre"]) or "-")
             r.cell(_l1(f["repartidor"]))
             r.cell(f["fecha"])
