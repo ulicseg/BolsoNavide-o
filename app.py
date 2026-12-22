@@ -4,12 +4,13 @@ import io
 import os
 import re
 import sqlite3
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 
 from fpdf import FPDF
 from fpdf.fonts import FontFace
-from flask import (Flask, Response, flash, g, redirect, render_template,
+from flask import (Flask, Response, flash, g, jsonify, redirect, render_template,
                    request, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -54,6 +55,10 @@ def init_db():
         rol TEXT NOT NULL, activo INTEGER NOT NULL DEFAULT 1)""")
     db.execute("""CREATE TABLE IF NOT EXISTS entregas (
         dni TEXT PRIMARY KEY, nombre TEXT, repartidor TEXT, fecha TEXT)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS beneficiarios (
+        dni TEXT PRIMARY KEY, nombre TEXT)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS padron (
+        dni TEXT PRIMARY KEY, nombre TEXT, clase TEXT, domicilio TEXT, busqueda TEXT)""")
     hay_admin = db.execute(
         "SELECT 1 FROM usuarios WHERE rol='admin' LIMIT 1").fetchone()
     if not hay_admin:
@@ -65,6 +70,12 @@ def init_db():
 
 
 init_db()  # corre al importar (también en PythonAnywhere)
+
+
+def normalizar(texto):
+    """Minúsculas y sin tildes, para buscar 'gutierrez' y encontrar 'GUTIÉRREZ'."""
+    t = unicodedata.normalize("NFD", texto or "")
+    return "".join(c for c in t if unicodedata.category(c) != "Mn").lower()
 
 
 def ahora():
@@ -139,6 +150,10 @@ def index():
         if not nombre:
             flash("Falta el nombre y apellido.", "error")
             return redirect(url_for("index"))
+        ben = db.execute("SELECT nombre FROM beneficiarios WHERE dni=?", (dni,)).fetchone()
+        if ben:
+            flash(f"NO ENTREGAR|DNI {dni} es beneficiario de Ñachec: ya recibe su bolsa de Ñachec.", "ben")
+            return redirect(url_for("index"))
         try:
             # INSERT directo: la clave primaria evita duplicados aunque
             # dos repartidores carguen el mismo DNI a la vez.
@@ -156,6 +171,34 @@ def index():
                       (g.user["usuario"],)).fetchone()[0]
     ultimas = db.execute("SELECT * FROM entregas ORDER BY rowid DESC LIMIT 20").fetchall()
     return render_template("index.html", user=g.user, total=total, mias=mias, ultimas=ultimas)
+
+
+@app.route("/buscar")
+@login_requerido
+def buscar():
+    """Busca en el padrón por nombre/apellido (palabras en cualquier orden)."""
+    palabras = normalizar(request.args.get("q", "")).split()
+    if not palabras or sum(len(p) for p in palabras) < 3:
+        return jsonify([])
+    db = get_db()
+    cond = " AND ".join("busqueda LIKE ?" for _ in palabras)
+    filas = db.execute(
+        f"SELECT * FROM padron WHERE {cond} ORDER BY nombre LIMIT 12",
+        [f"%{p}%" for p in palabras]).fetchall()
+    out = []
+    for f in filas:
+        estado, detalle = "libre", ""
+        if db.execute("SELECT 1 FROM beneficiarios WHERE dni=?", (f["dni"],)).fetchone():
+            estado = "ben"
+        else:
+            e = db.execute("SELECT repartidor, fecha FROM entregas WHERE dni=?",
+                           (f["dni"],)).fetchone()
+            if e:
+                estado, detalle = "ya", f"Entregado por {e['repartidor']} el {e['fecha']}"
+        edad = datetime.now(TZ).year - int(f["clase"]) if f["clase"] else None
+        out.append({"dni": f["dni"], "nombre": f["nombre"], "edad": edad,
+                    "domicilio": f["domicilio"], "estado": estado, "detalle": detalle})
+    return jsonify(out)
 
 
 @app.route("/exportar.csv")
