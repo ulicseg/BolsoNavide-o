@@ -54,7 +54,7 @@
         document.getElementById('c-dni').value = p.dni;
         document.getElementById('c-nombre').value = p.nombre;
         document.getElementById('c-titulo').textContent = p.nombre;
-        document.getElementById('c-datos').textContent = (p.edad ? p.edad + ' años · ' : '') + p.domicilio;
+        document.getElementById('c-datos').textContent = 'DNI ' + p.dni + ' · ' + (p.edad ? p.edad + ' años · ' : '') + p.domicilio;
         var est = document.getElementById('c-estado'), btn = document.getElementById('c-boton');
         est.className = 'estado ' + p.estado;
         est.textContent = p.estado === 'ben' ? 'NO ENTREGAR: es beneficiario de Ñachec, ya recibe su bolsa.'
@@ -72,7 +72,7 @@
               var li = el('li', 'res ' + p.estado), b = el('button');
               b.type = 'button';
               b.appendChild(el('b', '', p.nombre));
-              b.appendChild(el('span', '', (p.edad ? p.edad + ' años · ' : '') + p.domicilio));
+              b.appendChild(el('span', '', 'DNI ' + p.dni + ' · ' + (p.edad ? p.edad + ' años · ' : '') + p.domicilio));
               if (p.estado !== 'libre') b.appendChild(el('em', '', p.estado === 'ben' ? 'Ñachec' : 'Ya recibió'));
               b.onclick = function () { elegir(p); };
               li.appendChild(b); ul.appendChild(li);
