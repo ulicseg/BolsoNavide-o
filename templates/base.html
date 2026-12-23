@@ -29,12 +29,14 @@
         </div>
         {% endif %}
       </div>
-      {% if g.user and g.user['rol'] == 'admin' %}
+      {% if g.user %}
       <nav>
         <a href="{{ url_for('index') }}" class="{{ 'on' if request.endpoint == 'index' }}">Entregas</a>
-        <a href="{{ url_for('admin') }}" class="{{ 'on' if request.endpoint in ('admin',) }}">Usuarios</a>
-        <a href="{{ url_for('exportar_pdf') }}" target="_blank">PDF</a>
+        <a href="{{ url_for('recibieron') }}" class="{{ 'on' if request.endpoint == 'recibieron' }}">Recibieron</a>
+        {% if g.user['rol'] == 'admin' %}
+        <a href="{{ url_for('admin') }}" class="{{ 'on' if request.endpoint == 'admin' }}">Usuarios</a>
         <a href="{{ url_for('exportar') }}">CSV</a>
+        {% endif %}
       </nav>
       {% endif %}
     </div>

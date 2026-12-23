@@ -39,6 +39,10 @@ Abrir http://127.0.0.1:5000 → usuario `Tato`, contraseña `1234`.
 6. Pestaña **Web** → botón verde **Reload**. Abrí `TUUSUARIO.pythonanywhere.com`.
 7. Cuenta gratis: hay que apretar "Run until 3 months from today" en la pestaña Web de vez en cuando para que no se baje.
 
+## Sección "Recibieron"
+Lista por día de quienes ya recibieron, con buscador por nombre o DNI. Cada repartidor ve solo las que cargó;
+el admin ve todas, puede eliminarlas (la persona vuelve a poder recibir) y bajar un PDF por cada día.
+
 ## Cambiar el admin inicial
 Está en `config.py` (`ADMIN_USER`, `ADMIN_PASSWORD`). Solo se usa si **no existe ningún admin** en la base.
 Si ya arrancó, cambiá la clave desde el Panel de admin. Para empezar de cero, borrá `bolsones.db` y recargá.
