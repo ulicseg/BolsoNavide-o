@@ -346,22 +346,26 @@ def exportar_pdf(dia):
             r.cell(str(x["n"]))
     pdf.ln(5)
 
-    # Detalle
-    pdf.set_font("Helvetica", "B", 11)
-    pdf.cell(0, 7, "Detalle de entregas", new_x="LMARGIN", new_y="NEXT")
-    pdf.set_font("Helvetica", size=9)
-    with pdf.table(col_widths=(10, 24, 66, 34, 46), width=180,
-                   text_align=("RIGHT", "LEFT", "LEFT", "LEFT", "LEFT"), headings_style=GRIS) as t:
-        r = t.row()
-        for h in ("N°", "DNI", "Nombre y apellido", "Entregó", "Fecha y hora"):
-            r.cell(h)
-        for i, f in enumerate(filas, 1):
+    # Detalle: una tabla por cada persona que entregó (mismo orden que el resumen)
+    for x in por_rep:
+        if pdf.will_page_break(30):  # que el título no quede solo al pie
+            pdf.add_page()
+        pdf.set_font("Helvetica", "B", 11)
+        pdf.cell(0, 7, _l1(f"Entregó {x['repartidor']} ({x['n']})"), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", size=9)
+        with pdf.table(col_widths=(10, 24, 100, 46), width=180,
+                       text_align=("RIGHT", "LEFT", "LEFT", "LEFT"), headings_style=GRIS) as t:
             r = t.row()
-            r.cell(str(i))
-            r.cell(ver_dni(f["dni"]))
-            r.cell(_l1(f["nombre"]) or "-")
-            r.cell(_l1(f["repartidor"]))
-            r.cell(f["fecha"])
+            for h in ("N°", "DNI", "Nombre y apellido", "Fecha y hora"):
+                r.cell(h)
+            suyas = [f for f in filas if f["repartidor"] == x["repartidor"]]
+            for i, f in enumerate(suyas, 1):
+                r = t.row()
+                r.cell(str(i))
+                r.cell(ver_dni(f["dni"]))
+                r.cell(_l1(f["nombre"]) or "-")
+                r.cell(f["fecha"])
+        pdf.ln(5)
 
     return Response(bytes(pdf.output()), mimetype="application/pdf",
                     headers={"Content-Disposition": f"inline; filename=entregas-{dia}.pdf"})
