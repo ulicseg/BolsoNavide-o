@@ -19,6 +19,16 @@
       {% endif %}
     {% endfor %}
 
+    {% if user['rol'] == 'admin' %}
+    <form method="post" action="{{ url_for('pausa') }}" class="card">
+      <input type="hidden" name="pausar" value="{{ '0' if pausado else '1' }}">
+      <button type="submit" class="principal">{{ '▶ Reanudar entrega' if pausado else '⏸ Pausar entrega' }}</button>
+    </form>
+    {% endif %}
+
+    {% if pausado %}
+    <div class="msg error" role="status">Entrega en pausa. No se pueden registrar entregas.</div>
+    {% else %}
     <div class="card">
       <h2 class="titulo-card">Nueva entrega</h2>
       <label for="q">Buscar por nombre o apellido</label>
@@ -82,6 +92,7 @@
       });
     })();
     </script>
+    {% endif %}
 
     <div class="contadores">
       <div class="stat rojo"><b>{{ mias }}</b><span>Mis entregas</span></div>
