@@ -60,6 +60,8 @@ def init_db():
         dni TEXT PRIMARY KEY, nombre TEXT)""")
     db.execute("""CREATE TABLE IF NOT EXISTS padron (
         dni TEXT PRIMARY KEY, nombre TEXT, clase TEXT, domicilio TEXT, busqueda TEXT)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS ajustes (
+        clave TEXT PRIMARY KEY, valor TEXT)""")
     hay_admin = db.execute(
         "SELECT 1 FROM usuarios WHERE rol='admin' LIMIT 1").fetchone()
     if not hay_admin:
@@ -92,6 +94,11 @@ def normalizar(texto):
 
 def ahora():
     return datetime.now(TZ).strftime("%d/%m/%Y %H:%M:%S")
+
+
+def entrega_pausada():
+    f = get_db().execute("SELECT valor FROM ajustes WHERE clave='pausa'").fetchone()
+    return f is not None and f["valor"] == "1"
 
 
 # ---------- Login / permisos ----------
@@ -163,6 +170,9 @@ def entregas_visibles(limite=-1):
 def index():
     db = get_db()
     if request.method == "POST":
+        if entrega_pausada():
+            flash("La entrega está en pausa: no se registró.", "error")
+            return redirect(url_for("index"))
         # Normalizar DNI: sacar puntos, espacios y cualquier otra cosa no numérica
         dni = re.sub(r"[.\s]", "", request.form.get("dni", ""))
         nombre = request.form.get("nombre", "").strip()
@@ -195,7 +205,19 @@ def index():
     mias = db.execute("SELECT COUNT(*) FROM entregas WHERE repartidor=?",
                       (g.user["usuario"],)).fetchone()[0]
     ultimas = entregas_visibles(limite=20)
-    return render_template("index.html", user=g.user, total=total, mias=mias, ultimas=ultimas)
+    return render_template("index.html", user=g.user, total=total, mias=mias, ultimas=ultimas,
+                           pausado=entrega_pausada())
+
+
+@app.route("/admin/pausa", methods=["POST"])
+@admin_requerido
+def pausa():
+    """Pausa o reanuda la entrega para todos (se manda el valor, así un doble clic no la revierte)."""
+    db = get_db()
+    valor = "1" if request.form.get("pausar") == "1" else "0"
+    db.execute("INSERT OR REPLACE INTO ajustes VALUES ('pausa', ?)", (valor,))
+    db.commit()
+    return redirect(url_for("index"))
 
 
 @app.route("/buscar")
