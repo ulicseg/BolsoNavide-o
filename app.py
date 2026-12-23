@@ -240,7 +240,8 @@ def recibieron():
             "busqueda": normalizar(f"{e['nombre']} {dni}")})
     grupos = [{"fecha": d, "iso": "-".join(reversed(d.split("/"))), "entregas": lista}
               for d, lista in dias.items()]
-    return render_template("recibieron.html", user=g.user, grupos=grupos,
+    repartidores = sorted({x["repartidor"] for d in grupos for x in d["entregas"]}, key=str.lower)
+    return render_template("recibieron.html", user=g.user, grupos=grupos, repartidores=repartidores,
                            total=sum(len(x["entregas"]) for x in grupos))
 
 
