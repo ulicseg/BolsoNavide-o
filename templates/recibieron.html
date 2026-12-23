@@ -6,9 +6,16 @@
 {% endfor %}
 
 <div class="card">
-  <h2 class="titulo-card">{{ 'Ya recibieron' if es_admin else 'Los que cargaste' }} ({{ total }})</h2>
+  <h2 class="titulo-card">{{ 'Ya recibieron' if es_admin else 'Los que cargaste' }} (<span id="total">{{ total }}</span>)</h2>
   <label for="filtro">Buscar por nombre o DNI</label>
   <input id="filtro" class="nombre" type="search" autocomplete="off" placeholder="Ej: perez juan">
+  {% if es_admin %}
+  <label for="quien">Entregado por</label>
+  <select id="quien">
+    <option value="">Todos</option>
+    {% for r in repartidores %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+  </select>
+  {% endif %}
 </div>
 
 <p class="vacio suelto" id="sin-resultados" {{ 'hidden' if total }}>
@@ -26,7 +33,7 @@
   </div>
   <ul class="lista">
     {% for e in d.entregas %}
-    <li data-busqueda="{{ e.busqueda }}">
+    <li data-busqueda="{{ e.busqueda }}" data-repartidor="{{ e.repartidor }}">
       <div class="info">
         <b>{{ e.nombre }}</b>
         <span>{{ 'Sin DNI' if e.dni == 'sin DNI' else 'DNI ' ~ e.dni }}{% if es_admin %} · entregó {{ e.repartidor }}{% endif %}</span>
@@ -46,23 +53,30 @@
 
 <script>
 (function () {
-  var f = document.getElementById('filtro'), vacio = document.getElementById('sin-resultados');
+  var f = document.getElementById('filtro'), vacio = document.getElementById('sin-resultados'),
+      quien = document.getElementById('quien');  // solo existe para el admin
   function norm(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
-  f.addEventListener('input', function () {
+  function filtrar() {
     // Puntos fuera para que "30.111.222" encuentre el DNI
     var palabras = norm(f.value.replace(/\./g, '')).split(/\s+/).filter(Boolean), hay = 0;
     document.querySelectorAll('.dia').forEach(function (dia) {
       var visibles = 0;
       dia.querySelectorAll('li').forEach(function (li) {
-        var ok = palabras.every(function (p) { return li.dataset.busqueda.indexOf(p) >= 0; });
+        var ok = (!quien || !quien.value || li.dataset.repartidor === quien.value) &&
+          palabras.every(function (p) { return li.dataset.busqueda.indexOf(p) >= 0; });
         li.hidden = !ok;
         if (ok) visibles++;
       });
       dia.hidden = !visibles;
+      dia.querySelector('.chip').textContent = visibles + ' entregas';
       hay += visibles;
     });
     vacio.hidden = hay > 0;
-  });
+    document.getElementById('total').textContent = hay;
+  }
+  f.addEventListener('input', filtrar);
+  if (quien) quien.addEventListener('change', filtrar);
+  filtrar();  // el navegador puede recordar el filtro al volver atrás
   document.querySelectorAll('form.borrar').forEach(function (form) {
     form.addEventListener('submit', function (ev) {
       if (!confirm('¿Eliminar la entrega de ' + form.dataset.nombre + '? Va a poder recibir de nuevo.')) ev.preventDefault();
