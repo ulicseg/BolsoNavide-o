@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block contenido %}
+{% set es_admin = user['rol'] == 'admin' %}
+{% for cat, msg in get_flashed_messages(with_categories=true) %}
+  <div class="msg {{ 'ok-s' if cat == 'ok' else 'error' }}" role="alert">{{ msg }}</div>
+{% endfor %}
+
+<div class="card">
+  <h2 class="titulo-card">{{ 'Ya recibieron' if es_admin else 'Los que cargaste' }} ({{ total }})</h2>
+  <label for="filtro">Buscar por nombre o DNI</label>
+  <input id="filtro" class="nombre" type="search" autocomplete="off" placeholder="Ej: perez juan">
+</div>
+
+<p class="vacio suelto" id="sin-resultados" {{ 'hidden' if total }}>
+  {{ 'No hay coincidencias.' if total else 'Todavía no hay entregas.' }}
+</p>
+
+{% for d in grupos %}
+<section class="card lista-card dia">
+  <div class="lista-cab">
+    <h2 class="titulo-card">{{ d.fecha }}</h2>
+    <span class="chip">{{ d.entregas|length }} entregas</span>
+    {% if es_admin %}
+    <a class="pdf-dia" href="{{ url_for('exportar_pdf', dia=d.iso) }}" target="_blank">PDF del día</a>
+    {% endif %}
+  </div>
+  <ul class="lista">
+    {% for e in d.entregas %}
+    <li data-busqueda="{{ e.busqueda }}">
+      <div class="info">
+        <b>{{ e.nombre }}</b>
+        <span>{{ 'Sin DNI' if e.dni == 'sin DNI' else 'DNI ' ~ e.dni }}{% if es_admin %} · entregó {{ e.repartidor }}{% endif %}</span>
+      </div>
+      <span class="hora">{{ e.hora }}</span>
+      {% if es_admin %}
+      <form method="post" action="{{ url_for('borrar_entrega') }}" class="borrar" data-nombre="{{ e.nombre }}">
+        <input type="hidden" name="dni" value="{{ e.clave }}">
+        <button type="submit" class="sec peligro">Eliminar</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+
+<script>
+(function () {
+  var f = document.getElementById('filtro'), vacio = document.getElementById('sin-resultados');
+  function norm(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  f.addEventListener('input', function () {
+    // Puntos fuera para que "30.111.222" encuentre el DNI
+    var palabras = norm(f.value.replace(/\./g, '')).split(/\s+/).filter(Boolean), hay = 0;
+    document.querySelectorAll('.dia').forEach(function (dia) {
+      var visibles = 0;
+      dia.querySelectorAll('li').forEach(function (li) {
+        var ok = palabras.every(function (p) { return li.dataset.busqueda.indexOf(p) >= 0; });
+        li.hidden = !ok;
+        if (ok) visibles++;
+      });
+      dia.hidden = !visibles;
+      hay += visibles;
+    });
+    vacio.hidden = hay > 0;
+  });
+  document.querySelectorAll('form.borrar').forEach(function (form) {
+    form.addEventListener('submit', function (ev) {
+      if (!confirm('¿Eliminar la entrega de ' + form.dataset.nombre + '? Va a poder recibir de nuevo.')) ev.preventDefault();
+    });
+  });
+})();
+</script>
+{% endblock %}

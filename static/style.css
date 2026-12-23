@@ -277,3 +277,15 @@ button.peligro:hover { background: var(--rojo-suave); border-color: var(--rojo);
 .manual summary:hover { border-color: var(--rojo); }
 .manual[open] summary { margin-bottom: var(--s3); }
 .manual label small { font-weight: 400; color: var(--tinta-2); }
+
+/* ---------- Sección Recibieron ---------- */
+[hidden] { display: none !important; }   /* el filtro oculta filas que tienen display:flex */
+.dia { margin-top: var(--s5); }
+.dia .lista-cab { flex-wrap: wrap; }
+.dia .lista-cab .titulo-card { margin-right: auto; }
+.pdf-dia {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s4); border-radius: var(--r-md);
+  background: var(--rojo); color: #fff; font-weight: 700; font-size: var(--t-sm); text-decoration: none;
+}
+.pdf-dia:hover { background: var(--rojo-osc); }
+.suelto { border-top: 0; }

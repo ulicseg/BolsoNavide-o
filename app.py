@@ -11,7 +11,7 @@ from functools import wraps
 
 from fpdf import FPDF
 from fpdf.fonts import FontFace
-from flask import (Flask, Response, flash, g, jsonify, redirect, render_template,
+from flask import (Flask, Response, abort, flash, g, jsonify, redirect, render_template,
                    request, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -148,6 +148,16 @@ def salir():
 
 
 # ---------- Pantalla de entregas ----------
+def entregas_visibles(limite=-1):
+    """Más nuevas primero. El admin ve todas; el resto, solo las que cargó."""
+    filtro, params = "", []
+    if g.user["rol"] != "admin":
+        filtro, params = "WHERE repartidor=?", [g.user["usuario"]]
+    return get_db().execute(
+        f"SELECT * FROM entregas {filtro} ORDER BY rowid DESC LIMIT ?",
+        params + [limite]).fetchall()
+
+
 @app.route("/", methods=["GET", "POST"])
 @login_requerido
 def index():
@@ -184,7 +194,7 @@ def index():
     total = db.execute("SELECT COUNT(*) FROM entregas").fetchone()[0]
     mias = db.execute("SELECT COUNT(*) FROM entregas WHERE repartidor=?",
                       (g.user["usuario"],)).fetchone()[0]
-    ultimas = db.execute("SELECT * FROM entregas ORDER BY rowid DESC LIMIT 20").fetchall()
+    ultimas = entregas_visibles(limite=20)
     return render_template("index.html", user=g.user, total=total, mias=mias, ultimas=ultimas)
 
 
@@ -214,6 +224,39 @@ def buscar():
         out.append({"dni": f["dni"], "nombre": f["nombre"], "edad": edad,
                     "domicilio": f["domicilio"], "estado": estado, "detalle": detalle})
     return jsonify(out)
+
+
+@app.route("/recibieron")
+@login_requerido
+def recibieron():
+    """Lista de quienes ya recibieron, agrupada por día, con buscador."""
+    dias = {}
+    for e in entregas_visibles():
+        dni = ver_dni(e["dni"])
+        dia = e["fecha"][:10]  # dd/mm/aaaa
+        dias.setdefault(dia, []).append({
+            "clave": e["dni"], "dni": dni, "nombre": e["nombre"],
+            "repartidor": e["repartidor"], "hora": e["fecha"][11:16],
+            "busqueda": normalizar(f"{e['nombre']} {dni}")})
+    grupos = [{"fecha": d, "iso": "-".join(reversed(d.split("/"))), "entregas": lista}
+              for d, lista in dias.items()]
+    return render_template("recibieron.html", user=g.user, grupos=grupos,
+                           total=sum(len(x["entregas"]) for x in grupos))
+
+
+@app.route("/admin/entregas/borrar", methods=["POST"])
+@admin_requerido
+def borrar_entrega():
+    db = get_db()
+    dni = request.form.get("dni", "")
+    e = db.execute("SELECT nombre FROM entregas WHERE dni=?", (dni,)).fetchone()
+    if e is None:
+        flash("Esa entrega ya no existe.", "error")
+    else:
+        db.execute("DELETE FROM entregas WHERE dni=?", (dni,))
+        db.commit()
+        flash(f"Se eliminó la entrega de {e['nombre']}.", "ok")
+    return redirect(url_for("recibieron"))
 
 
 @app.route("/exportar.csv")
@@ -247,14 +290,23 @@ class PDF(FPDF):
         self.cell(0, 6, f"Página {self.page_no()}/{{nb}}", align="C")
 
 
-@app.route("/exportar.pdf")
+@app.route("/exportar/<dia>.pdf")
 @admin_requerido
-def exportar_pdf():
+def exportar_pdf(dia):
+    """PDF de un solo día (dia = aaaa-mm-dd)."""
+    try:
+        fecha = datetime.strptime(dia, "%Y-%m-%d").strftime("%d/%m/%Y")
+    except ValueError:
+        abort(404)
     db = get_db()
     filas = db.execute(
-        "SELECT dni, nombre, repartidor, fecha FROM entregas ORDER BY rowid").fetchall()
+        "SELECT dni, nombre, repartidor, fecha FROM entregas "
+        "WHERE substr(fecha,1,10)=? ORDER BY rowid", (fecha,)).fetchall()
+    if not filas:
+        abort(404)
     por_rep = db.execute(
-        "SELECT repartidor, COUNT(*) n FROM entregas GROUP BY repartidor ORDER BY n DESC").fetchall()
+        "SELECT repartidor, COUNT(*) n FROM entregas WHERE substr(fecha,1,10)=? "
+        "GROUP BY repartidor ORDER BY n DESC", (fecha,)).fetchall()
 
     pdf = PDF(orientation="P", unit="mm", format="A4")
     pdf.alias_nb_pages()
@@ -271,10 +323,12 @@ def exportar_pdf():
     pdf.set_text_color(30)
     pdf.set_fill_color(255, 255, 255)  # que las tablas no hereden el rojo
     pdf.ln(4)
+    pdf.set_font("Helvetica", "B", 13)
+    pdf.cell(0, 8, f"Entregas del día {fecha}", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", size=10)
     pdf.cell(0, 6, f"Generado: {ahora()}  |  Por: {g.user['usuario']}", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "B", 12)
-    pdf.cell(0, 8, f"Total de bolsones entregados: {len(filas)}", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 8, f"Total de bolsones entregados en el día: {len(filas)}", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(2)
 
     # Resumen por repartidor
@@ -309,7 +363,7 @@ def exportar_pdf():
             r.cell(f["fecha"])
 
     return Response(bytes(pdf.output()), mimetype="application/pdf",
-                    headers={"Content-Disposition": "inline; filename=entregas.pdf"})
+                    headers={"Content-Disposition": f"inline; filename=entregas-{dia}.pdf"})
 
 
 # ---------- Panel de admin ----------

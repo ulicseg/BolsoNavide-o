@@ -92,7 +92,7 @@
   <section class="col-lista">
     <div class="card lista-card">
       <div class="lista-cab">
-        <h2 class="titulo-card">Últimas entregas</h2>
+        <h2 class="titulo-card">{{ 'Últimas entregas' if user['rol'] == 'admin' else 'Mis últimas entregas' }}</h2>
         <span class="chip">{{ ultimas|length }} más recientes</span>
       </div>
       {% if ultimas %}
